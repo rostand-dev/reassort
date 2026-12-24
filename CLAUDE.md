@@ -32,7 +32,13 @@ Pour `gh`, préfixe la commande : `GH_TOKEN="$(node scripts/jeton-github.mjs)" g
 - Ne modifie pas un test pour le faire passer.
 
 ## Technique
-La pile technique sera choisie dans `spec.md` et ajoutée ici à ce moment-là.
+Choix et raisons : `changes/0001-reassort-v1/spec.md`.
+- Python 3.13, Django 5.2 LTS, SQLite, pages rendues par le serveur. Pas de React ni d'autre cadre JavaScript.
+- Dépendances : `python3 scripts/installer_uv.py` une fois, puis `~/.local/bin/uv add <paquet>` et `~/.local/bin/uv run python manage.py …`. `pyproject.toml` et `uv.lock` sont dans le dépôt. Pas de `pip`, il n'existe pas dans Paperclip.
+- `manage.py` est à la racine : c'est lui qui active les contrôles de l'application dans `scripts/verifier.py`.
+- Tests de l'application : dans chaque application Django. Le dossier `tests/` est réservé aux garde-fous.
+- Les tests tournent sans secret et sans réseau : l'API Claude, Telegram et S3 y sont simulés.
+- Une dépendance absente de `spec.md` ou de `plan.md` se demande avant de s'ajouter.
 
 ## Erreurs déjà commises
 Ajouter ici, en une ligne, toute erreur faite deux fois.
