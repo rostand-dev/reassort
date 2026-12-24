@@ -2,6 +2,7 @@
 """La commande de vérification unique du dépôt, en local comme en CI."""
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -61,9 +62,26 @@ def check_tests():
         yield "tests en échec :\n" + result.stderr
 
 
+def check_app():
+    uv = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
+    if not os.path.exists(uv):
+        yield "uv est introuvable : lance python3 scripts/installer_uv.py"
+        return
+    for arguments in (["check"], ["makemigrations", "--check", "--dry-run"], ["test"]):
+        result = subprocess.run([uv, "run", "--locked", "python", "manage.py", *arguments], cwd=ROOT, capture_output=True, text=True)
+        if result.returncode:
+            yield f"manage.py {arguments[0]} en échec :\n{result.stdout}{result.stderr}"
+            return
+    if "Found 0 test(s)" in result.stdout + result.stderr:
+        yield "l'application n'a aucun test"
+
+
 def main():
     failed = False
-    for label, check in (("Dossiers de changement", check_changes), ("Secrets", check_secrets), ("Tests des garde-fous", check_tests)):
+    checks = [("Dossiers de changement", check_changes), ("Secrets", check_secrets), ("Tests des garde-fous", check_tests)]
+    if os.path.exists(os.path.join(ROOT, "manage.py")):
+        checks.append(("Application", check_app))
+    for label, check in checks:
         problems = list(check())
         print(f"{'ÉCHEC' if problems else 'OK'}  {label}")
         for problem in problems:
